@@ -139,8 +139,8 @@
     { src: "https://media.base44.com/images/public/6b0b5b2e585d7e2947a2b5b1/332bfab0785d644cae17bb0e8894ef64_generated_6ffb3407.png", alt: "Cabello largo ondulado en tono castaño", caption: "Largo y movimiento" },
     { src: "https://media.base44.com/images/public/6b0b5b2e585d7e2947a2b5b1/20cc8627201886551f3df346c4711d01_generated_3864e016.png", alt: "Detalle macro de hebras de cabello con reflejos", caption: "Detalle de fibra" }
   ];
-  const stage = document.getElementById("stage");
-  const counter = document.getElementById("counter");
+  const stageEl = document.getElementById("stage");
+  const counterEl = document.getElementById("counter");
   let index = 0;
   let autoSlide = null;
   looks.forEach((look, i) => {
@@ -150,9 +150,9 @@
     card.setAttribute("aria-label", "Ver " + look.caption);
     card.innerHTML = '<img src="' + look.src + '" alt="' + look.alt + '" loading="lazy"><span class="cap">' + look.caption + "</span>";
     card.addEventListener("click", () => { index = i; render(); restart(); });
-    stage.appendChild(card);
+    stageEl.appendChild(card);
   });
-  const cards = Array.from(stage.children);
+  const cards = Array.from(stageEl.children);
   function render() {
     const total = cards.length;
     const compact = window.innerWidth < 560;
@@ -170,7 +170,7 @@
       card.style.pointerEvents = visible ? "auto" : "none";
       card.querySelector(".cap").style.opacity = abs === 0 ? "1" : "0";
     });
-    counter.textContent = String(index + 1).padStart(2, "0") + " / " + String(total).padStart(2, "0");
+    counterEl.textContent = String(index + 1).padStart(2, "0") + " / " + String(total).padStart(2, "0");
   }
   function step(dir) { index = (index + dir + cards.length) % cards.length; render(); }
   function restart() {
@@ -180,28 +180,28 @@
   }
   document.getElementById("prev").addEventListener("click", () => { step(-1); restart(); });
   document.getElementById("next").addEventListener("click", () => { step(1); restart(); });
-  stage.addEventListener("mouseenter", () => autoSlide && clearInterval(autoSlide));
-  stage.addEventListener("mouseleave", restart);
+  stageEl.addEventListener("mouseenter", () => autoSlide && clearInterval(autoSlide));
+  stageEl.addEventListener("mouseleave", restart);
   window.addEventListener("resize", render);
   render();
   restart();
-  const burger = document.getElementById("burger");
-  const navPanel = document.getElementById("navPanel");
-  const nav = document.getElementById("nav");
-  burger.addEventListener("click", () => {
-    const open = navPanel.classList.toggle("open");
-    burger.classList.toggle("open", open);
-    burger.setAttribute("aria-expanded", String(open));
-    burger.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
+  const burgerEl = document.getElementById("burger");
+  const navPanelEl = document.getElementById("navPanel");
+  const navEl = document.getElementById("nav");
+  burgerEl.addEventListener("click", () => {
+    const open = navPanelEl.classList.toggle("open");
+    burgerEl.classList.toggle("open", open);
+    burgerEl.setAttribute("aria-expanded", String(open));
+    burgerEl.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
   });
-  navPanel.querySelectorAll("a").forEach((link) => {
+  navPanelEl.querySelectorAll("a").forEach((link) => {
     link.addEventListener("click", () => {
-      navPanel.classList.remove("open");
-      burger.classList.remove("open");
-      burger.setAttribute("aria-expanded", "false");
+      navPanelEl.classList.remove("open");
+      burgerEl.classList.remove("open");
+      burgerEl.setAttribute("aria-expanded", "false");
     });
   });
-  window.addEventListener("scroll", () => { nav.classList.toggle("scrolled", window.scrollY > 16); });
+  window.addEventListener("scroll", () => { navEl.classList.toggle("scrolled", window.scrollY > 16); });
   const revealEls = document.querySelectorAll(".reveal");
   if ("IntersectionObserver" in window) {
     const io = new IntersectionObserver((entries) => {
@@ -212,101 +212,5 @@
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="Supabase.js"></script>
-<script>
-  const bookingForm = document.getElementById("bookingForm");
-  const formError = document.getElementById("formError");
-  const done = document.getElementById("done");
-  const submitBtn = bookingForm.querySelector(".form-submit");
-  function showError(msg){
-    formError.textContent = msg;
-    formError.classList.add("show");
-  }
-  function hideError(){
-    formError.textContent = "";
-    formError.classList.remove("show");
-  }
-  bookingForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const honey = bookingForm.querySelector('[name="website"]').value;
-    if(honey){ showError("No se pudo guardar. Intenta de nuevo."); return; }
-    const last = localStorage.getItem("lastCita");
-    if(last && Date.now() - Number(last) < 60000){
-      showError("Espera 1 minuto antes de agendar otra cita.");
-      return;
-    }
-    hideError();
-    const name = document.getElementById("name").value.trim();
-    const phone = document.getElementById("phone").value.trim();
-    const service = document.getElementById("service").value;
-    const hairLength = document.getElementById("hairLength").value;
-    const date = document.getElementById("date").value;
-    const time = document.getElementById("time").value;
-    const notes = document.getElementById("notes").value.trim();
-    if(!name || !phone || !date || !time){
-      showError("Completa nombre, teléfono, fecha y hora.");
-      return;
-    }
-    if(phone.replace(/\D/g,"").length < 10){
-      showError("Escribe un teléfono válido de 10 dígitos.");
-      return;
-    }
-    if(name.length < 3){
-      showError("Escribe tu nombre completo.");
-      return;
-    }
-    const today = new Date(); today.setHours(0,0,0,0);
-    const chosen = new Date(date + "T00:00:00");
-    if(chosen < today){
-      showError("Elige una fecha futura.");
-      return;
-    }
-    submitBtn.disabled = true;
-    submitBtn.textContent = "Guardando...";
-    try{
-      const client = window.supabaseClient || window.supabase || window.__supabase;
-      if(!client){
-        showError("No se pudo conectar. Intenta de nuevo.");
-        return;
-      }
-      const { error } = await client.from("citas").insert([{
-        nombre: name,
-        telefono: phone,
-        servicio: service,
-        largo: hairLength,
-        fecha: date,
-        hora: time,
-        notas: notes
-      }]);
-      if(error){
-        if(error.code === "23505" || /duplicate|unique/i.test(error.message || "")){
-          showError("Ese horario ya está ocupado. Elige otra fecha u hora, por favor.");
-        } else {
-          showError("No se pudo guardar. Intenta de nuevo.");
-        }
-        return;
-      }
-      localStorage.setItem("lastCita", String(Date.now()));
-      document.getElementById("doneText").textContent = "Tu cita de " + service + " quedó guardada para el " + date + " a las " + time + ". Te confirmamos por WhatsApp.";
-      document.getElementById("doneService").textContent = service;
-      document.getElementById("doneLength").textContent = hairLength;
-      document.getElementById("doneName").textContent = name;
-      const waText = encodeURIComponent("Hola, quiero confirmar mi cita en Mi Salón de Belleza. Nombre: " + name + ", Servicio: " + service + ", Fecha: " + date + ", Hora: " + time);
-      document.getElementById("doneWa").href = "https://wa.me/52557771239813?text=" + waText;
-      bookingForm.style.display = "none";
-      done.classList.add("show");
-    }catch(err){
-      showError("No se pudo guardar. Intenta de nuevo.");
-    }finally{
-      submitBtn.disabled = false;
-      submitBtn.textContent = "Solicitar cita";
-    }
-  });
-  document.getElementById("again").addEventListener("click", () => {
-    done.classList.remove("show");
-    bookingForm.style.display = "";
-    bookingForm.reset();
-    hideError();
-  });
-</script>
 </body>
 </html>
