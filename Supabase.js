@@ -57,14 +57,12 @@ form.addEventListener("submit", async (event) => {
   const time = document.getElementById("time").value;
   const notes = document.getElementById("notes").value.trim();
 
-  // 1. Evitar doble clic / doble envío de putazo
   if (form.dataset.sending === "1") {
     showError("❌ Ya se está enviando, espera...");
     return;
   }
   form.dataset.sending = "1";
 
-  // 2. Máximo 2 registros por número en total
   const key = "citas_por_numero";
   let mapa = JSON.parse(localStorage.getItem(key) || "{}");
   const count = mapa[tel] || 0;
@@ -74,7 +72,6 @@ form.addEventListener("submit", async (event) => {
     return;
   }
 
-  // 3. Evitar misma cita repetida
   const dupKey = "ultima_cita_" + tel;
   const ultima = JSON.parse(localStorage.getItem(dupKey) || "null");
   if (ultima && ultima.fecha === date && ultima.hora === time && Date.now() - ultima.ts < 60000) {
@@ -126,7 +123,9 @@ form.addEventListener("submit", async (event) => {
     }]);
 
     if (error) {
-      if (error.code === "23505" || /duplicate|unique/i.test(error.message || "")) {
+      if (error.code === "P0001" || /muy cerca/i.test(error.message || "")) {
+        showError("❌ Ya hay una cita muy cerca de esa hora. Elige otra hora, por favor.");
+      } else if (error.code === "23505" || /duplicate|unique/i.test(error.message || "")) {
         showError("❌ Ese horario ya está ocupado. Elige otra fecha u hora, por favor.");
       } else {
         showError("❌ Error al guardar: " + error.message);
