@@ -110,6 +110,7 @@
           <div class="row"><div class="field"><label for="phone">Teléfono</label><input id="phone" name="phone" type="tel" placeholder="55 0000 0000" autocomplete="tel" maxlength="10" inputmode="numeric" pattern="[0-9]*"></div><div class="field"><label for="service">Servicio</label><select id="service" name="service"><option>Corte</option><option>Color</option><option>Estilizado</option><option>Tratamiento</option><option>Extensiones</option><option>Spa capilar</option><option>Alaciado</option></select></div></div>
           <div class="row"><div class="field"><label for="hairLength">Largo del cabello</label><select id="hairLength" name="hairLength"><option>Corto (S)</option><option selected>Medio (M)</option><option>Largo (L)</option><option>Extra largo (XL)</option></select></div><div class="field"><label for="date">Fecha</label><input id="date" name="date" type="date"></div></div>
           <div class="field"><label for="time">Hora preferida</label><input id="time" name="time" type="time"></div>
+          <div style="display:none"><label>Website<input name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
           <div class="field"><label for="notes">Notas (opcional)</label><textarea id="notes" name="notes" rows="3" maxlength="120" placeholder="Color actual, procesos previos, alergias o alguna referencia."></textarea></div>
           <p class="form-error" id="formError"></p>
           <button class="btn btn-dark form-submit" type="submit">Solicitar cita</button>
@@ -226,6 +227,13 @@
   }
   bookingForm.addEventListener("submit", async (e) => {
     e.preventDefault();
+    const honey = bookingForm.querySelector('[name="website"]').value;
+    if(honey){ showError("No se pudo guardar. Intenta de nuevo."); return; }
+    const last = localStorage.getItem("lastCita");
+    if(last && Date.now() - Number(last) < 60000){
+      showError("Espera 1 minuto antes de agendar otra cita.");
+      return;
+    }
     hideError();
     const name = document.getElementById("name").value.trim();
     const phone = document.getElementById("phone").value.trim();
@@ -240,6 +248,16 @@
     }
     if(phone.replace(/\D/g,"").length < 10){
       showError("Escribe un teléfono válido de 10 dígitos.");
+      return;
+    }
+    if(name.length < 3){
+      showError("Escribe tu nombre completo.");
+      return;
+    }
+    const today = new Date(); today.setHours(0,0,0,0);
+    const chosen = new Date(date + "T00:00:00");
+    if(chosen < today){
+      showError("Elige una fecha futura.");
       return;
     }
     submitBtn.disabled = true;
@@ -267,6 +285,7 @@
         }
         return;
       }
+      localStorage.setItem("lastCita", String(Date.now()));
       document.getElementById("doneText").textContent = "Tu cita de " + service + " quedó guardada para el " + date + " a las " + time + ". Te confirmamos por WhatsApp.";
       document.getElementById("doneService").textContent = service;
       document.getElementById("doneLength").textContent = hairLength;
