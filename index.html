@@ -34,8 +34,8 @@
   OneSignalDeferred.push(async function(OneSignal) {
     await OneSignal.init({
       appId: "46a0478a-70be-481f-b5ec-bc0066cbf302",
-      serviceWorkerPath: "/desarrollo_web_from/OneSignalSDKWorker.js",
-      serviceWorkerParam: { scope: "/desarrollo_web_from/" },
+      serviceWorkerPath: "/OneSignalSDKWorker.js",
+      serviceWorkerParam: { scope: "/" },
     });
   });
 </script>
@@ -130,7 +130,6 @@
     <div class="footer-bottom"><span>© Mi Salón de Belleza. Precios en pesos mexicanos (MXN), sujetos a diagnóstico.</span><span>Atención exclusivamente con cita previa.</span></div>
   </div>
 </footer>
-
 <script>
   const looks = [
     { src: "https://media.base44.com/images/public/6b0b5b2e585d7e2947a2b5b1/5bc4b62bc09922f6e4bd7621b5f2f416_generated_8cfd66f3.png", alt: "Cabello rubio con balayage y ondas definidas", caption: "Balayage luminoso" },
@@ -210,9 +209,7 @@
     revealEls.forEach((el) => io.observe(el));
   } else { revealEls.forEach((el) => el.classList.add("in")); }
 </script>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="Supabase.js"></script>
-
 </body>
 </html>
