@@ -2,6 +2,7 @@ const SUPABASE_URL = "https://zwmpqtcaftxlppffccla.supabase.co";
 const SUPABASE_KEY = "sb_publishable_ErteiUo9UwQV-tEBx9W5aQ_O9ltHbAL";
 
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+window.supabaseClient = supabaseClient;
 
 const form = document.getElementById("bookingForm");
 const errorBox = document.getElementById("formError");
@@ -12,6 +13,7 @@ const phone = "52557771239813";
 const nameInput = document.getElementById("name");
 const phoneInput = document.getElementById("phone");
 const notesInput = document.getElementById("notes");
+const submitBtn = form.querySelector(".form-submit");
 
 // ===== BARRERA INVISIBLE: NOMBRE MAX 32 =====
 nameInput.addEventListener("input", () => {
@@ -142,44 +144,57 @@ form.addEventListener("submit", async (event) => {
   errorBox.classList.remove("show");
 
   // ===== GUARDAR EN SUPABASE =====
-  const { error } = await supabaseClient.from("citas").insert([{
-    nombre: name,
-    telefono: tel,
-    servicio: service,
-    fecha: date,
-    hora: time,
-    notas: notes || null
-  }]);
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Guardando...";
 
-  if (error) {
-    showError("❌ Error al guardar: " + error.message);
-    return;
+  try {
+    const { error } = await supabaseClient.from("citas").insert([{
+      nombre: name,
+      telefono: tel,
+      servicio: service,
+      largo: length,
+      fecha: date,
+      hora: time,
+      notas: notes || null
+    }]);
+
+    if (error) {
+      if (error.code === "23505" || /duplicate|unique/i.test(error.message || "")) {
+        showError("❌ Ese horario ya está ocupado. Elige otra fecha u hora, por favor.");
+      } else {
+        showError("❌ Error al guardar: " + error.message);
+      }
+      return;
+    }
+
+    // ===== ABRIR WHATSAPP =====
+    const pretty = prettyDate(date);
+    const message =
+      "Hola, quiero solicitar una cita.\n" +
+      "Nombre: " + name + "\n" +
+      "Teléfono: " + tel + "\n" +
+      "Servicio: " + service + "\n" +
+      "Largo del cabello: " + length + "\n" +
+      "Fecha: " + pretty + "\n" +
+      "Hora: " + time + "\n" +
+      (notes ? "Notas: " + notes : "");
+
+    document.getElementById("doneText").textContent =
+      "Revisamos disponibilidad para el " + pretty + " a las " + time +
+      " y te confirmamos por WhatsApp. Si necesitas cambiar algo, escríbenos.";
+    document.getElementById("doneService").textContent = service;
+    document.getElementById("doneLength").textContent = length;
+    document.getElementById("doneName").textContent = name;
+    document.getElementById("doneWa").href =
+      "https://wa.me/" + phone + "?text=" + encodeURIComponent(message);
+
+    form.style.display = "none";
+    done.classList.add("show");
+    document.getElementById("doneWa").click();
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Solicitar cita";
   }
-
-  // ===== ABRIR WHATSAPP =====
-  const pretty = prettyDate(date);
-  const message =
-    "Hola, quiero solicitar una cita.\n" +
-    "Nombre: " + name + "\n" +
-    "Teléfono: " + tel + "\n" +
-    "Servicio: " + service + "\n" +
-    "Largo del cabello: " + length + "\n" +
-    "Fecha: " + pretty + "\n" +
-    "Hora: " + time + "\n" +
-    (notes ? "Notas: " + notes : "");
-
-  document.getElementById("doneText").textContent =
-    "Revisamos disponibilidad para el " + pretty + " a las " + time +
-    " y te confirmamos por WhatsApp. Si necesitas cambiar algo, escríbenos.";
-  document.getElementById("doneService").textContent = service;
-  document.getElementById("doneLength").textContent = length;
-  document.getElementById("doneName").textContent = name;
-  document.getElementById("doneWa").href =
-    "https://wa.me/" + phone + "?text=" + encodeURIComponent(message);
-
-  form.style.display = "none";
-  done.classList.add("show");
-  document.getElementById("doneWa").click();
 });
 
 document.getElementById("again").addEventListener("click", () => {
