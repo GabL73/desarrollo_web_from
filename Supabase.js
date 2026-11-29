@@ -15,23 +15,14 @@ const phoneInput = document.getElementById("phone");
 const notesInput = document.getElementById("notes");
 const submitBtn = form.querySelector(".form-submit");
 
-// ===== BARRERA INVISIBLE: NOMBRE MAX 32 =====
 nameInput.addEventListener("input", () => {
-  if (nameInput.value.length > 32) {
-    nameInput.value = nameInput.value.slice(0, 32);
-  }
+  if (nameInput.value.length > 32) nameInput.value = nameInput.value.slice(0, 32);
 });
-
-// ===== BARRERA INVISIBLE: TELÉFONO SOLO NÚMEROS, MAX 10 =====
 phoneInput.addEventListener("input", () => {
   phoneInput.value = phoneInput.value.replace(/\D/g, "").slice(0, 10);
 });
-
-// ===== BARRERA INVISIBLE: NOTAS MAX 120 =====
 notesInput.addEventListener("input", () => {
-  if (notesInput.value.length > 120) {
-    notesInput.value = notesInput.value.slice(0, 120);
-  }
+  if (notesInput.value.length > 120) notesInput.value = notesInput.value.slice(0, 120);
 });
 
 const now = new Date();
@@ -54,6 +45,15 @@ function showError(msg) {
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
 
+  const honey = form.querySelector('[name="website"]')?.value || "";
+  if (honey) { showError("❌ No se pudo guardar. Intenta de nuevo."); return; }
+
+  const last = localStorage.getItem("lastCita");
+  if (last && Date.now() - Number(last) < 60000) {
+    showError("❌ Espera 1 minuto antes de agendar otra cita.");
+    return;
+  }
+
   const name = document.getElementById("name").value.trim();
   const telRaw = document.getElementById("phone").value.trim();
   const service = document.getElementById("service").value;
@@ -62,88 +62,35 @@ form.addEventListener("submit", async (event) => {
   const time = document.getElementById("time").value;
   const notes = document.getElementById("notes").value.trim();
 
-  // ===== VALIDACIONES =====
+  if (!name || name.length < 3) { showError("❌ Escribe tu nombre completo, mínimo 3 letras."); return; }
+  if (name.length > 32) { showError("❌ El nombre no puede tener más de 32 caracteres."); return; }
+  if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/.test(name)) { showError("❌ El nombre solo puede tener letras, sin números ni símbolos."); return; }
 
-  // 1. Nombre: solo letras, mínimo 3, máximo 32
-  if (!name || name.length < 3) {
-    showError("❌ Escribe tu nombre completo, mínimo 3 letras.");
-    return;
-  }
-  if (name.length > 32) {
-    showError("❌ El nombre no puede tener más de 32 caracteres.");
-    return;
-  }
-  if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/.test(name)) {
-    showError("❌ El nombre solo puede tener letras, sin números ni símbolos.");
-    return;
-  }
-
-  // 2. Teléfono: solo números, 10 dígitos
   const tel = telRaw.replace(/\s/g, "");
-  if (!tel) {
-    showError("❌ Escribe tu número de celular.");
-    return;
-  }
-  if (!/^\d+$/.test(tel)) {
-    showError("❌ El teléfono solo puede tener números, sin letras.");
-    return;
-  }
-  if (tel.length !== 10) {
-    showError("❌ El teléfono debe tener 10 dígitos. Ejemplo: 55 1234 5678");
-    return;
-  }
+  if (!tel) { showError("❌ Escribe tu número de celular."); return; }
+  if (!/^\d+$/.test(tel)) { showError("❌ El teléfono solo puede tener números, sin letras."); return; }
+  if (tel.length !== 10) { showError("❌ El teléfono debe tener 10 dígitos. Ejemplo: 55 1234 5678"); return; }
 
-  // 3. Fecha: no en el pasado, no muy a futuro
-  if (!date) {
-    showError("❌ Elige una fecha para tu cita.");
-    return;
-  }
+  if (!date) { showError("❌ Elige una fecha para tu cita."); return; }
   const selectedDate = new Date(date + "T00:00:00");
   const today = new Date();
   today.setHours(0,0,0,0);
-
-  if (selectedDate < today) {
-    showError("❌ No puedes agendar en una fecha pasada. Elige de hoy en adelante.");
-    return;
-  }
-
+  if (selectedDate < today) { showError("❌ No puedes agendar en una fecha pasada. Elige de hoy en adelante."); return; }
   const maxDate = new Date(today);
   maxDate.setDate(maxDate.getDate() + 60);
-  if (selectedDate > maxDate) {
-    showError("❌ Solo puedes agendar hasta 60 días adelante. Elige una fecha más cercana.");
-    return;
-  }
+  if (selectedDate > maxDate) { showError("❌ Solo puedes agendar hasta 60 días adelante. Elige una fecha más cercana."); return; }
+  if (selectedDate.getDay() === 0) { showError("❌ Los domingos el salón está cerrado. Elige de lunes a sábado."); return; }
 
-  // 4. Domingo cerrado
-  if (selectedDate.getDay() === 0) {
-    showError("❌ Los domingos el salón está cerrado. Elige de lunes a sábado.");
-    return;
-  }
-
-  // 5. Hora dentro del horario
-  if (!time) {
-    showError("❌ Elige una hora para tu cita.");
-    return;
-  }
+  if (!time) { showError("❌ Elige una hora para tu cita."); return; }
   const [h, m] = time.split(":").map(Number);
   const isSaturday = selectedDate.getDay() === 6;
   const openHour = 10;
   const closeHour = isSaturday ? 17 : 19;
+  if (h < openHour || h >= closeHour) { showError(`❌ Fuera de horario. ${isSaturday ? "Sábado" : "Lunes a viernes"} atendemos de 10:00 a ${closeHour}:00.`); return; }
 
-  if (h < openHour || h >= closeHour) {
-    showError(`❌ Fuera de horario. ${isSaturday ? "Sábado" : "Lunes a viernes"} atendemos de 10:00 a ${closeHour}:00.`);
-    return;
-  }
-
-  // 6. Notas: máximo 120, puede tener números y símbolos
-  if (notes.length > 120) {
-    showError("❌ Las notas no pueden tener más de 120 caracteres.");
-    return;
-  }
+  if (notes.length > 120) { showError("❌ Las notas no pueden tener más de 120 caracteres."); return; }
 
   errorBox.classList.remove("show");
-
-  // ===== GUARDAR EN SUPABASE =====
   submitBtn.disabled = true;
   submitBtn.textContent = "Guardando...";
 
@@ -167,7 +114,8 @@ form.addEventListener("submit", async (event) => {
       return;
     }
 
-    // ===== ABRIR WHATSAPP =====
+    localStorage.setItem("lastCita", String(Date.now()));
+
     const pretty = prettyDate(date);
     const message =
       "Hola, quiero solicitar una cita.\n" +
