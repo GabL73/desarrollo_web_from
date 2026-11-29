@@ -110,6 +110,7 @@
           <div class="row"><div class="field"><label for="phone">Teléfono</label><input id="phone" name="phone" type="tel" placeholder="55 0000 0000" autocomplete="tel" maxlength="10" inputmode="numeric" pattern="[0-9]*"></div><div class="field"><label for="service">Servicio</label><select id="service" name="service"><option>Corte</option><option>Color</option><option>Estilizado</option><option>Tratamiento</option><option>Extensiones</option><option>Spa capilar</option><option>Alaciado</option></select></div></div>
           <div class="row"><div class="field"><label for="hairLength">Largo del cabello</label><select id="hairLength" name="hairLength"><option>Corto (S)</option><option selected>Medio (M)</option><option>Largo (L)</option><option>Extra largo (XL)</option></select></div><div class="field"><label for="date">Fecha</label><input id="date" name="date" type="date"></div></div>
           <div class="field"><label for="time">Hora preferida</label><input id="time" name="time" type="time"></div>
+          <p id="timeWarning" style="display:none;margin:8px 0 0;font-size:12.5px;line-height:1.5;color:#8d2f4c"></p>
           <div style="display:none"><label>Website<input name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
           <div class="field"><label for="notes">Notas (opcional)</label><textarea id="notes" name="notes" rows="3" maxlength="120" placeholder="Color actual, procesos previos, alergias o alguna referencia."></textarea></div>
           <p class="form-error" id="formError"></p>
@@ -212,5 +213,54 @@
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="Supabase.js"></script>
+<script>
+  const WA = "52557771239813";
+  const dateEl = document.getElementById("date");
+  const timeEl = document.getElementById("time");
+  const warnEl = document.getElementById("timeWarning");
+  const formEl = document.getElementById("bookingForm");
+  let hasConflict = false;
+  let conflictHora = "";
+  function toMin(h) {
+    const parts = h.split(":");
+    return Number(parts[0]) * 60 + Number(parts[1]);
+  }
+  function getClient() {
+    return window.supabase || window.supabaseClient || window.client || null;
+  }
+  async function checkConflict() {
+    const fecha = dateEl.value;
+    const hora = timeEl.value;
+    if (!fecha || !hora) { warnEl.style.display = "none"; hasConflict = false; return; }
+    const client = getClient();
+    if (!client) { warnEl.style.display = "none"; return; }
+    const { data, error } = await client.rpc("get_booked_times", { p_fecha: fecha });
+    if (error) { warnEl.style.display = "none"; return; }
+    const chosen = toMin(hora);
+    const found = (data || []).find(t => Math.abs(toMin(String(t.hora).slice(0,5)) - chosen) < 30);
+    if (found) {
+      hasConflict = true;
+      conflictHora = String(found.hora).slice(0,5);
+      warnEl.innerHTML = `Hay una cita a las ${conflictHora}. Si quieres una hora cerca, mándanos WhatsApp para buscarte un espacio. <a href="https://wa.me/${WA}?text=${encodeURIComponent("Hola, quiero una cita cerca de las " + hora)}" target="_blank" rel="noreferrer" style="color:#9B3A5A;text-decoration:underline">Mandar WhatsApp</a>`;
+      warnEl.style.display = "block";
+    } else {
+      hasConflict = false;
+      warnEl.style.display = "none";
+    }
+  }
+  dateEl.addEventListener("change", checkConflict);
+  timeEl.addEventListener("change", checkConflict);
+  timeEl.addEventListener("input", checkConflict);
+  formEl.addEventListener("submit", async (e) => {
+    await checkConflict();
+    if (hasConflict) {
+      e.preventDefault();
+      e.stopPropagation();
+      const err = document.getElementById("formError");
+      err.textContent = `Hay una cita a las ${conflictHora}, mándanos WhatsApp para buscarte un espacio.`;
+      err.classList.add("show");
+    }
+  }, true);
+</script>
 </body>
 </html>
