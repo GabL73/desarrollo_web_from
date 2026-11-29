@@ -6,7 +6,7 @@ window.supabaseClient = supabaseClient;
 
 const form = document.getElementById("bookingForm");
 const errorBox = document.getElementById("formError");
-const done = document.getElementById("done");
+const doneBox = document.getElementById("done");
 const dateInput = document.getElementById("date");
 const phone = "52557771239813";
 
@@ -137,7 +137,7 @@ form.addEventListener("submit", async (event) => {
       "https://wa.me/" + phone + "?text=" + encodeURIComponent(message);
 
     form.style.display = "none";
-    done.classList.add("show");
+    doneBox.classList.add("show");
     document.getElementById("doneWa").click();
   } finally {
     submitBtn.disabled = false;
@@ -146,7 +146,7 @@ form.addEventListener("submit", async (event) => {
 });
 
 document.getElementById("again").addEventListener("click", () => {
-  done.classList.remove("show");
+  doneBox.classList.remove("show");
   form.style.display = "block";
   form.reset();
   dateInput.min = todayStr;
