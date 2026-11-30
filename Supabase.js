@@ -52,24 +52,11 @@ function updateTimeRange() {
 }
 
 function validateForm() {
-  const nameVal = nameInput.value.trim();
-  const partes = nameVal.split(/\s+/).filter(Boolean);
-  const nameOk = partes.length >= 2 && partes.every(p => p.length >= 2) && /^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/.test(nameVal);
-  const phoneOk = /^\d{10}$/.test(phoneInput.value);
-  let dateOk = !!dateInput.value;
-  let timeOk = !!timeInput.value;
-  if (dateOk) {
-    const d = new Date(dateInput.value + "T00:00:00");
-    if (d.getDay() === 0) dateOk = false;
-    if (timeOk && timeInput.min && timeInput.max) {
-      if (timeInput.value < timeInput.min || timeInput.value > timeInput.max) timeOk = false;
-    }
-  }
-  submitBtn.disabled = !(nameOk && phoneOk && dateOk && timeOk);
-  return nameOk && phoneOk && dateOk && timeOk;
+  submitBtn.disabled = false;
+  return true;
 }
 
-// === BLOQUEO FUERTE NOMBRE: solo letras, no deja números ni pegado ===
+// === NOMBRE: solo letras, sin apellido ===
 nameInput.setAttribute("autocomplete", "off");
 nameInput.addEventListener("beforeinput", (e) => {
   if (e.data && /[0-9]/.test(e.data)) e.preventDefault();
@@ -87,7 +74,7 @@ nameInput.addEventListener("blur", () => {
   validateForm();
 });
 
-// === BLOQUEO FUERTE TELÉFONO: solo números ===
+// === TELÉFONO: solo números ===
 phoneInput.setAttribute("autocomplete", "off");
 phoneInput.addEventListener("beforeinput", (e) => {
   if (e.data && /[a-zA-Z]/.test(e.data)) e.preventDefault();
@@ -120,7 +107,6 @@ dateInput.addEventListener("change", () => {
 timeInput.addEventListener("change", validateForm);
 validateForm();
 
-// Limpia si el navegador llena solo con números
 setInterval(() => {
   if (/[0-9]/.test(nameInput.value)) {
     nameInput.value = nameInput.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g, "").slice(0, 32);
@@ -150,19 +136,32 @@ form.addEventListener("submit", async (event) => {
   if (form.dataset.sending === "1") { showError("Ya se está enviando, espera..."); return; }
   form.dataset.sending = "1";
 
-  const partes = name.split(/\s+/).filter(Boolean);
-  if (partes.length < 2 || !partes.every(p => p.length >= 2) || !/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/.test(name)) { form.dataset.sending = "0"; showError("Escribe tu nombre y apellido, solo letras."); return; }
+  if (!name || name.length < 3) { form.dataset.sending = "0"; showError("Escribe tu nombre, mínimo 3 letras, solo letras."); return; }
+  if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/.test(name)) { form.dataset.sending = "0"; showError("El nombre solo puede tener letras, sin números ni símbolos."); return; }
   if (!tel || tel.length !== 10) { form.dataset.sending = "0"; showError("El teléfono debe tener 10 dígitos. Ejemplo: 55 1234 5678"); return; }
   if (!date) { form.dataset.sending = "0"; showError("Elige una fecha para tu cita."); return; }
+
   const selectedDate = new Date(date + "T00:00:00");
   const today = new Date(); today.setHours(0,0,0,0);
-  if (selectedDate < today) { form.dataset.sending = "0"; showError("No puedes agendar en una fecha pasada."); return; }
-  if (selectedDate.getDay() === 0) { form.dataset.sending = "0"; showError("Los domingos el salón está cerrado."); return; }
+  const maxDateCheck = new Date(today); maxDateCheck.setDate(maxDateCheck.getDate() + 60);
+
+  if (isNaN(selectedDate.getTime())) { form.dataset.sending = "0"; showError("La fecha no es válida. Elige una fecha de los próximos 60 días."); return; }
+  if (selectedDate < today) { form.dataset.sending = "0"; showError("No puedes agendar en una fecha pasada. Elige de hoy en adelante."); return; }
+  if (selectedDate > maxDateCheck) { form.dataset.sending = "0"; showError("Esa fecha está muy lejos. Solo puedes agendar hasta 60 días adelante. Elige una fecha más cercana."); return; }
+  if (selectedDate.getDay() === 0) { form.dataset.sending = "0"; showError("Los domingos el salón está cerrado. Elige de lunes a sábado."); return; }
   if (!time) { form.dataset.sending = "0"; showError("Elige una hora para tu cita."); return; }
-  const [h] = time.split(":").map(Number);
+
+  const [h, m] = time.split(":").map(Number);
   const isSaturday = selectedDate.getDay() === 6;
   const closeHour = isSaturday ? 17 : 19;
   if (h < 10 || h >= closeHour) { form.dataset.sending = "0"; showError(`Fuera de horario. ${isSaturday ? "Sábado" : "Lunes a viernes"} atendemos de 10:00 a ${closeHour}:00.`); return; }
+
+  if (selectedDate.getTime() === today.getTime()) {
+    const nowTime = new Date();
+    const nowMins = nowTime.getHours() * 60 + nowTime.getMinutes();
+    const selMins = h * 60 + m;
+    if (selMins <= nowMins) { form.dataset.sending = "0"; showError("Esa hora ya pasó hoy. Elige una hora más tarde."); return; }
+  }
 
   try {
     const { data: existe, error: errCheck } = await supabaseClient.from("citas").select("id").eq("telefono", tel).eq("fecha", date).eq("hora", time).limit(1);
