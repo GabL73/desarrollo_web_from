@@ -210,6 +210,90 @@
   } else { revealEls.forEach((el) => el.classList.add("in")); }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="Supabase.js"></script>
+<script>
+  // === CAMBIA ESTAS 2 LINEAS CON TUS DATOS REALES ===
+  const SUPABASE_URL = "TU_URL_AQUI"; // ej: https://xxxx.supabase.co
+  const SUPABASE_KEY = "TU_PUBLISHABLE_KEY_AQUI"; // ej: sb_publishable_...
+
+  const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  window.supabaseClient = supabaseClient;
+
+  const form = document.getElementById("bookingForm");
+  const formError = document.getElementById("formError");
+  const done = document.getElementById("done");
+
+  function showError(msg){
+    formError.textContent = msg;
+    formError.classList.add("show");
+  }
+  function hideError(){
+    formError.classList.remove("show");
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    hideError();
+
+    const name = document.getElementById("name").value.trim();
+    const phone = document.getElementById("phone").value.trim();
+    const service = document.getElementById("service").value;
+    const hairLength = document.getElementById("hairLength").value;
+    const date = document.getElementById("date").value;
+    const time = document.getElementById("time").value;
+    const notes = document.getElementById("notes").value.trim();
+    const honeypot = document.querySelector('input[name="website"]').value;
+
+    if (honeypot) return;
+    if (!name || !phone || !date || !time) { showError("Completa nombre, teléfono, fecha y hora."); return; }
+    if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/.test(name)) { showError("El nombre solo puede tener letras, sin números ni símbolos."); return; }
+    if (!/^\d{10}$/.test(phone)) { showError("El teléfono debe tener 10 dígitos."); return; }
+
+    const btn = form.querySelector(".form-submit");
+    btn.disabled = true;
+    btn.textContent = "Guardando...";
+
+    try {
+      const { data, error } = await supabaseClient
+        .from("citas")
+        .insert([{ nombre: name, telefono: phone, servicio: service, largo: hairLength, fecha: date, hora: time, notas: notes }])
+        .select();
+
+      if (error) {
+        console.error("Error Supabase:", error);
+        if (error.message && error.message.includes("Invalid API key")) {
+          showError("Error de configuración: revisa tu URL y tu publishable key en Supabase.");
+        } else if (error.message && error.message.toLowerCase().includes("overlap") || error.message && error.message.toLowerCase().includes("conflict")) {
+          showError("Ese horario ya está ocupado, elige otro.");
+        } else {
+          showError("Error al guardar: " + error.message);
+        }
+        btn.disabled = false;
+        btn.textContent = "Solicitar cita";
+        return;
+      }
+
+      form.style.display = "none";
+      done.classList.add("show");
+      document.getElementById("doneText").textContent = `Hola ${name}, tu solicitud para ${service} el ${date} a las ${time} fue registrada.`;
+      document.getElementById("doneService").textContent = service;
+      document.getElementById("doneLength").textContent = hairLength;
+      document.getElementById("doneName").textContent = name;
+      const waText = encodeURIComponent(`Hola, soy ${name}. Quiero agendar ${service} (${hairLength}) el ${date} a las ${time}. Notas: ${notes}`);
+      document.getElementById("doneWa").href = `https://wa.me/52557771239813?text=${waText}`;
+
+    } catch (err) {
+      console.error(err);
+      showError("Error de conexión, intenta de nuevo.");
+      btn.disabled = false;
+      btn.textContent = "Solicitar cita";
+    }
+  });
+
+  document.getElementById("again").addEventListener("click", () => {
+    form.reset();
+    form.style.display = "block";
+    done.classList.remove("show");
+  });
+</script>
 </body>
 </html>
