@@ -149,7 +149,7 @@ form.addEventListener("submit", async (event) => {
       if (error.code === "23505" || /duplicate|unique/i.test(error.message || "")) {
         showError("Ese horario ya está ocupado o ya tienes una cita con ese teléfono, fecha y hora.");
       } else if (/overlap|conflict|muy cerca/i.test(error.message || "")) {
-        showError("Ya hay una cita muy cerca de esa hora. Elige otra hora, por favor.");
+        showError("Hay una cita a menos de 30 minutos de esa hora, por favor de mandar mensaje al WhatsApp para ponernos a su mejor disponibilidad");
       } else {
         showError("Error al guardar: " + error.message);
       }
