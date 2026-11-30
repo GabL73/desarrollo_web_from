@@ -104,15 +104,15 @@
       <div class="reveal"><p class="eyebrow">Reserva</p><h2 class="h2">Agenda tu cita</h2><p class="lead" style="margin-top:18px;max-width:420px">La agenda es limitada: atendemos a una clienta por estilista para dedicar a tu cabello el tiempo completo del servicio. Déjanos tus datos y te confirmamos el horario por WhatsApp el mismo día o, si escribes fuera de horario, al siguiente día hábil.</p><ol class="steps"><li><b>1</b><div><strong>Elige servicio y largo</strong><span>Si dudas entre dos servicios, marca el principal: lo ajustamos en el diagnóstico.</span></div></li><li><b>2</b><div><strong>Propón fecha y hora</strong><span>Atendemos de lunes a sábado dentro del horario del salón.</span></div></li><li><b>3</b><div><strong>Recibes confirmación</strong><span>Revisamos disponibilidad y te escribimos por WhatsApp para confirmar tu espacio.</span></div></li></ol><div class="contact-block"><p class="eyebrow">Prefieres escribir</p><a href="tel:+52557771239813">55 777 123 98 13</a><a class="wa" href="https://wa.me/52557771239813" target="_blank" rel="noreferrer">WhatsApp del salón</a></div></div>
       <div class="form-card reveal">
         <form id="bookingForm" novalidate>
-          <div class="field"><label for="name">Nombre</label><input id="name" name="name" type="text" placeholder="Nombre y apellido" autocomplete="name" maxlength="32" inputmode="text" oninput="this.value=this.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g,'').slice(0,32)" onkeydown="return /[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/.test(event.key) || ['Backspace','Delete','ArrowLeft','ArrowRight','Tab','Enter'].includes(event.key)" onpaste="return false"></div>
-          <div class="row"><div class="field"><label for="phone">Teléfono</label><input id="phone" name="phone" type="tel" placeholder="55 0000 0000" autocomplete="tel" maxlength="10" inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/\D/g,'').slice(0,10)" onkeydown="return /[0-9]/.test(event.key) || ['Backspace','Delete','ArrowLeft','ArrowRight','Tab','Enter'].includes(event.key)" onpaste="return false"></div><div class="field"><label for="service">Servicio</label><select id="service" name="service"><option>Corte</option><option>Color</option><option>Estilizado</option><option>Tratamiento</option><option>Extensiones</option><option>Spa capilar</option><option>Alaciado</option></select></div></div>
+          <div class="field"><label for="name">Nombre</label><input id="name" name="name" type="text" placeholder="Nombre" autocomplete="off" maxlength="32" inputmode="text" oninput="this.value=this.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g,'').slice(0,32)" onkeydown="return /[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/.test(event.key) || ['Backspace','Delete','ArrowLeft','ArrowRight','Tab','Enter'].includes(event.key)" onpaste="return false"></div>
+          <div class="row"><div class="field"><label for="phone">Teléfono</label><input id="phone" name="phone" type="tel" placeholder="55 0000 0000" autocomplete="off" maxlength="10" inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/\D/g,'').slice(0,10)" onkeydown="return /[0-9]/.test(event.key) || ['Backspace','Delete','ArrowLeft','ArrowRight','Tab','Enter'].includes(event.key)" onpaste="return false"></div><div class="field"><label for="service">Servicio</label><select id="service" name="service"><option>Corte</option><option>Color</option><option>Estilizado</option><option>Tratamiento</option><option>Extensiones</option><option>Spa capilar</option><option>Alaciado</option></select></div></div>
           <div class="row"><div class="field"><label for="hairLength">Largo del cabello</label><select id="hairLength" name="hairLength"><option>Corto (S)</option><option selected>Medio (M)</option><option>Largo (L)</option><option>Extra largo (XL)</option></select></div><div class="field"><label for="date">Fecha</label><input id="date" name="date" type="date"></div></div>
           <div class="field"><label for="time">Hora preferida</label><input id="time" name="time" type="time" step="1800"></div>
           <p id="timeWarning" style="display:none;margin:8px 0 0;font-size:12.5px;line-height:1.5;color:#8d2f4c"></p>
           <div style="display:none"><label>Website<input name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
           <div class="field"><label for="notes">Notas (opcional)</label><textarea id="notes" name="notes" rows="3" maxlength="120" placeholder="Color actual, procesos previos, alergias o alguna referencia."></textarea></div>
           <p class="form-error" id="formError"></p>
-          <button class="btn btn-dark form-submit" type="submit" disabled>Solicitar cita</button>
+          <button class="btn btn-dark form-submit" type="submit">Solicitar cita</button>
           <p class="form-fine">Al enviar, se guarda tu cita y se abre WhatsApp para confirmarla directamente con el salón.</p>
         </form>
         <div class="done" id="done"><div class="check">&#10003;</div><h3>Solicitud lista</h3><p class="summary" id="doneText"></p><dl><div><dt>Servicio</dt><dd id="doneService"></dd></div><div><dt>Largo</dt><dd id="doneLength"></dd></div><div><dt>Nombre</dt><dd id="doneName"></dd></div></dl><a class="btn btn-wa" id="doneWa" href="https://wa.me/52557771239813" target="_blank" rel="noreferrer" style="width:100%">Enviar por WhatsApp</a><button class="again" type="button" id="again">Hacer otra solicitud</button></div>
@@ -262,21 +262,8 @@
   }
 
   function validateForm() {
-    const nameVal = nameInput.value.trim();
-    const partes = nameVal.split(/\s+/).filter(Boolean);
-    const nameOk = partes.length >= 2 && partes.every(p => p.length >= 2) && /^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/.test(nameVal);
-    const phoneOk = /^\d{10}$/.test(phoneInput.value);
-    let dateOk = !!dateInput.value;
-    let timeOk = !!timeInput.value;
-    if (dateOk) {
-      const d = new Date(dateInput.value + "T00:00:00");
-      if (d.getDay() === 0) dateOk = false;
-      if (timeOk && timeInput.min && timeInput.max) {
-        if (timeInput.value < timeInput.min || timeInput.value > timeInput.max) timeOk = false;
-      }
-    }
-    submitBtn.disabled = !(nameOk && phoneOk && dateOk && timeOk);
-    return nameOk && phoneOk && dateOk && timeOk;
+    submitBtn.disabled = false;
+    return true;
   }
 
   nameInput.addEventListener("input", () => {
@@ -323,19 +310,32 @@
     if (form.dataset.sending === "1") { showError("Ya se está enviando, espera..."); return; }
     form.dataset.sending = "1";
 
-    const partes = name.split(/\s+/).filter(Boolean);
-    if (partes.length < 2 || !partes.every(p => p.length >= 2) || !/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/.test(name)) { form.dataset.sending = "0"; showError("Escribe tu nombre y apellido, solo letras."); return; }
+    if (!name || name.length < 3) { form.dataset.sending = "0"; showError("Escribe tu nombre, mínimo 3 letras, solo letras."); return; }
+    if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/.test(name)) { form.dataset.sending = "0"; showError("El nombre solo puede tener letras, sin números ni símbolos."); return; }
     if (!tel || tel.length !== 10) { form.dataset.sending = "0"; showError("El teléfono debe tener 10 dígitos. Ejemplo: 55 1234 5678"); return; }
     if (!date) { form.dataset.sending = "0"; showError("Elige una fecha para tu cita."); return; }
+
     const selectedDate = new Date(date + "T00:00:00");
     const today = new Date(); today.setHours(0,0,0,0);
-    if (selectedDate < today) { form.dataset.sending = "0"; showError("No puedes agendar en una fecha pasada."); return; }
-    if (selectedDate.getDay() === 0) { form.dataset.sending = "0"; showError("Los domingos el salón está cerrado."); return; }
+    const maxDateCheck = new Date(today); maxDateCheck.setDate(maxDateCheck.getDate() + 60);
+
+    if (isNaN(selectedDate.getTime())) { form.dataset.sending = "0"; showError("La fecha no es válida. Elige una fecha de los próximos 60 días."); return; }
+    if (selectedDate < today) { form.dataset.sending = "0"; showError("No puedes agendar en una fecha pasada. Elige de hoy en adelante."); return; }
+    if (selectedDate > maxDateCheck) { form.dataset.sending = "0"; showError("Esa fecha está muy lejos. Solo puedes agendar hasta 60 días adelante. Elige una fecha más cercana."); return; }
+    if (selectedDate.getDay() === 0) { form.dataset.sending = "0"; showError("Los domingos el salón está cerrado. Elige de lunes a sábado."); return; }
     if (!time) { form.dataset.sending = "0"; showError("Elige una hora para tu cita."); return; }
-    const [h] = time.split(":").map(Number);
+
+    const [h, m] = time.split(":").map(Number);
     const isSaturday = selectedDate.getDay() === 6;
     const closeHour = isSaturday ? 17 : 19;
     if (h < 10 || h >= closeHour) { form.dataset.sending = "0"; showError(`Fuera de horario. ${isSaturday ? "Sábado" : "Lunes a viernes"} atendemos de 10:00 a ${closeHour}:00.`); return; }
+
+    if (selectedDate.getTime() === today.getTime()) {
+      const nowTime = new Date();
+      const nowMins = nowTime.getHours() * 60 + nowTime.getMinutes();
+      const selMins = h * 60 + m;
+      if (selMins <= nowMins) { form.dataset.sending = "0"; showError("Esa hora ya pasó hoy. Elige una hora más tarde."); return; }
+    }
 
     try {
       const { data: existe, error: errCheck } = await supabaseClient.from("citas").select("id").eq("telefono", tel).eq("fecha", date).eq("hora", time).limit(1);
