@@ -53,41 +53,19 @@ function updateTimeRange() {
 
 function validateForm() {
   submitBtn.disabled = false;
+  submitBtn.style.opacity = "1";
+  submitBtn.style.cursor = "pointer";
   return true;
 }
 
-// === NOMBRE: solo letras, sin apellido ===
-nameInput.setAttribute("autocomplete", "off");
-nameInput.addEventListener("beforeinput", (e) => {
-  if (e.data && /[0-9]/.test(e.data)) e.preventDefault();
-});
-nameInput.addEventListener("keydown", (e) => {
-  if (e.key.length === 1 && !/[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/.test(e.key)) e.preventDefault();
-});
-nameInput.addEventListener("paste", (e) => e.preventDefault());
 nameInput.addEventListener("input", () => {
   nameInput.value = nameInput.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g, "").slice(0, 32);
   validateForm();
 });
-nameInput.addEventListener("blur", () => {
-  nameInput.value = nameInput.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g, "").slice(0, 32);
-  validateForm();
-});
-
-// === TELÉFONO: solo números ===
-phoneInput.setAttribute("autocomplete", "off");
-phoneInput.addEventListener("beforeinput", (e) => {
-  if (e.data && /[a-zA-Z]/.test(e.data)) e.preventDefault();
-});
-phoneInput.addEventListener("keydown", (e) => {
-  if (e.key.length === 1 && !/[0-9]/.test(e.key)) e.preventDefault();
-});
-phoneInput.addEventListener("paste", (e) => e.preventDefault());
 phoneInput.addEventListener("input", () => {
   phoneInput.value = phoneInput.value.replace(/\D/g, "").slice(0, 10);
   validateForm();
 });
-
 notesInput.addEventListener("input", () => {
   if (notesInput.value.length > 120) notesInput.value = notesInput.value.slice(0, 120);
 });
@@ -107,21 +85,9 @@ dateInput.addEventListener("change", () => {
 timeInput.addEventListener("change", validateForm);
 validateForm();
 
-setInterval(() => {
-  if (/[0-9]/.test(nameInput.value)) {
-    nameInput.value = nameInput.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g, "").slice(0, 32);
-    validateForm();
-  }
-  if (/[a-zA-Z]/.test(phoneInput.value)) {
-    phoneInput.value = phoneInput.value.replace(/\D/g, "").slice(0, 10);
-    validateForm();
-  }
-}, 300);
-
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   hideError();
-
   const honey = form.querySelector('[name="website"]')?.value || "";
   if (honey) { showError("No se pudo guardar. Intenta de nuevo."); return; }
 
