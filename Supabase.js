@@ -40,31 +40,21 @@ function updateTimeRange() {
   if (!dateInput.value) return;
   const d = new Date(dateInput.value + "T00:00:00");
   const day = d.getDay();
-  if (day === 0) {
-    timeInput.min = "";
-    timeInput.max = "";
-    timeInput.value = "";
-    return;
-  }
-  if (day === 6) {
-    timeInput.min = "10:00";
-    timeInput.max = "17:00";
-  } else {
-    timeInput.min = "10:00";
-    timeInput.max = "19:00";
-  }
+  if (day === 0) { timeInput.min = ""; timeInput.max = ""; timeInput.value = ""; return; }
+  if (day === 6) { timeInput.min = "10:00"; timeInput.max = "17:00"; }
+  else { timeInput.min = "10:00"; timeInput.max = "19:00"; }
   const hoy = new Date(); hoy.setHours(0,0,0,0);
   if (d.getTime() === hoy.getTime()) {
     const n = new Date();
-    const hh = String(n.getHours()).padStart(2,"0");
-    const mm = String(n.getMinutes()).padStart(2,"0");
-    const minHoy = hh + ":" + mm;
+    const minHoy = String(n.getHours()).padStart(2,"0") + ":" + String(n.getMinutes()).padStart(2,"0");
     if (timeInput.min < minHoy) timeInput.min = minHoy;
   }
 }
 
 function validateForm() {
-  const nameOk = /^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]{3,32}$/.test(nameInput.value.trim());
+  const nameVal = nameInput.value.trim();
+  const partes = nameVal.split(/\s+/).filter(Boolean);
+  const nameOk = partes.length >= 2 && partes.every(p => p.length >= 2) && /^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/.test(nameVal);
   const phoneOk = /^\d{10}$/.test(phoneInput.value);
   let dateOk = !!dateInput.value;
   let timeOk = !!timeInput.value;
@@ -79,16 +69,38 @@ function validateForm() {
   return nameOk && phoneOk && dateOk && timeOk;
 }
 
-// Nombre: solo letras
+// === BLOQUEO FUERTE NOMBRE: solo letras, no deja números ni pegado ===
+nameInput.setAttribute("autocomplete", "off");
+nameInput.addEventListener("beforeinput", (e) => {
+  if (e.data && /[0-9]/.test(e.data)) e.preventDefault();
+});
+nameInput.addEventListener("keydown", (e) => {
+  if (e.key.length === 1 && !/[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/.test(e.key)) e.preventDefault();
+});
+nameInput.addEventListener("paste", (e) => e.preventDefault());
 nameInput.addEventListener("input", () => {
   nameInput.value = nameInput.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g, "").slice(0, 32);
   validateForm();
 });
-// Teléfono: solo números
+nameInput.addEventListener("blur", () => {
+  nameInput.value = nameInput.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g, "").slice(0, 32);
+  validateForm();
+});
+
+// === BLOQUEO FUERTE TELÉFONO: solo números ===
+phoneInput.setAttribute("autocomplete", "off");
+phoneInput.addEventListener("beforeinput", (e) => {
+  if (e.data && /[a-zA-Z]/.test(e.data)) e.preventDefault();
+});
+phoneInput.addEventListener("keydown", (e) => {
+  if (e.key.length === 1 && !/[0-9]/.test(e.key)) e.preventDefault();
+});
+phoneInput.addEventListener("paste", (e) => e.preventDefault());
 phoneInput.addEventListener("input", () => {
   phoneInput.value = phoneInput.value.replace(/\D/g, "").slice(0, 10);
   validateForm();
 });
+
 notesInput.addEventListener("input", () => {
   if (notesInput.value.length > 120) notesInput.value = notesInput.value.slice(0, 120);
 });
@@ -108,6 +120,18 @@ dateInput.addEventListener("change", () => {
 timeInput.addEventListener("change", validateForm);
 validateForm();
 
+// Limpia si el navegador llena solo con números
+setInterval(() => {
+  if (/[0-9]/.test(nameInput.value)) {
+    nameInput.value = nameInput.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g, "").slice(0, 32);
+    validateForm();
+  }
+  if (/[a-zA-Z]/.test(phoneInput.value)) {
+    phoneInput.value = phoneInput.value.replace(/\D/g, "").slice(0, 10);
+    validateForm();
+  }
+}, 300);
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   hideError();
@@ -126,8 +150,8 @@ form.addEventListener("submit", async (event) => {
   if (form.dataset.sending === "1") { showError("Ya se está enviando, espera..."); return; }
   form.dataset.sending = "1";
 
-  if (!name || name.length < 3) { form.dataset.sending = "0"; showError("Escribe tu nombre completo, mínimo 3 letras."); return; }
-  if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/.test(name)) { form.dataset.sending = "0"; showError("El nombre solo puede tener letras, sin números ni símbolos."); return; }
+  const partes = name.split(/\s+/).filter(Boolean);
+  if (partes.length < 2 || !partes.every(p => p.length >= 2) || !/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/.test(name)) { form.dataset.sending = "0"; showError("Escribe tu nombre y apellido, solo letras."); return; }
   if (!tel || tel.length !== 10) { form.dataset.sending = "0"; showError("El teléfono debe tener 10 dígitos. Ejemplo: 55 1234 5678"); return; }
   if (!date) { form.dataset.sending = "0"; showError("Elige una fecha para tu cita."); return; }
   const selectedDate = new Date(date + "T00:00:00");
@@ -140,49 +164,22 @@ form.addEventListener("submit", async (event) => {
   const closeHour = isSaturday ? 17 : 19;
   if (h < 10 || h >= closeHour) { form.dataset.sending = "0"; showError(`Fuera de horario. ${isSaturday ? "Sábado" : "Lunes a viernes"} atendemos de 10:00 a ${closeHour}:00.`); return; }
 
-  // Checar duplicado en Supabase: mismo teléfono + fecha + hora
   try {
-    const { data: existe, error: errCheck } = await supabaseClient
-      .from("citas")
-      .select("id")
-      .eq("telefono", tel)
-      .eq("fecha", date)
-      .eq("hora", time)
-      .limit(1);
+    const { data: existe, error: errCheck } = await supabaseClient.from("citas").select("id").eq("telefono", tel).eq("fecha", date).eq("hora", time).limit(1);
     if (errCheck) throw errCheck;
-    if (existe && existe.length > 0) {
-      form.dataset.sending = "0";
-      showError("Ya tienes una cita con ese teléfono, fecha y hora. Elige otra.");
-      return;
-    }
-  } catch (e) {
-    console.error(e);
-  }
+    if (existe && existe.length > 0) { form.dataset.sending = "0"; showError("Ya tienes una cita con ese teléfono, fecha y hora. Elige otra."); return; }
+  } catch (e) { console.error(e); }
 
-  // Límite local: 2 citas por número
   const key = "citas_por_numero";
   let mapa = JSON.parse(localStorage.getItem(key) || "{}");
   const count = mapa[tel] || 0;
-  if (count >= 2) {
-    form.dataset.sending = "0";
-    showError("Este número ya tiene 2 citas registradas. Escríbenos por WhatsApp si necesitas cambiar algo.");
-    return;
-  }
+  if (count >= 2) { form.dataset.sending = "0"; showError("Este número ya tiene 2 citas registradas. Escríbenos por WhatsApp si necesitas cambiar algo."); return; }
 
   submitBtn.disabled = true;
   submitBtn.textContent = "Guardando...";
 
   try {
-    const { error } = await supabaseClient.from("citas").insert([{
-      nombre: name,
-      telefono: tel,
-      servicio: service,
-      largo: length,
-      fecha: date,
-      hora: time,
-      notas: notes || null
-    }]);
-
+    const { error } = await supabaseClient.from("citas").insert([{ nombre: name, telefono: tel, servicio: service, largo: length, fecha: date, hora: time, notas: notes || null }]);
     if (error) {
       if (error.code === "23505" || /duplicate|unique/i.test(error.message || "")) {
         showError("Ese horario ya está ocupado o ya tienes una cita con ese teléfono, fecha y hora.");
@@ -193,30 +190,15 @@ form.addEventListener("submit", async (event) => {
       }
       return;
     }
-
     mapa[tel] = count + 1;
     localStorage.setItem(key, JSON.stringify(mapa));
-
     const pretty = prettyDate(date);
-    const message =
-      "Hola, quiero solicitar una cita.\n" +
-      "Nombre: " + name + "\n" +
-      "Teléfono: " + tel + "\n" +
-      "Servicio: " + service + "\n" +
-      "Largo del cabello: " + length + "\n" +
-      "Fecha: " + pretty + "\n" +
-      "Hora: " + time + "\n" +
-      (notes ? "Notas: " + notes : "");
-
-    document.getElementById("doneText").textContent =
-      "Revisamos disponibilidad para el " + pretty + " a las " + time +
-      " y te confirmamos por WhatsApp. Si necesitas cambiar algo, escríbenos.";
+    const message = "Hola, quiero solicitar una cita.\n" + "Nombre: " + name + "\n" + "Teléfono: " + tel + "\n" + "Servicio: " + service + "\n" + "Largo del cabello: " + length + "\n" + "Fecha: " + pretty + "\n" + "Hora: " + time + "\n" + (notes ? "Notas: " + notes : "");
+    document.getElementById("doneText").textContent = "Revisamos disponibilidad para el " + pretty + " a las " + time + " y te confirmamos por WhatsApp. Si necesitas cambiar algo, escríbenos.";
     document.getElementById("doneService").textContent = service;
     document.getElementById("doneLength").textContent = length;
     document.getElementById("doneName").textContent = name;
-    document.getElementById("doneWa").href =
-      "https://wa.me/" + phoneSalon + "?text=" + encodeURIComponent(message);
-
+    document.getElementById("doneWa").href = "https://wa.me/" + phoneSalon + "?text=" + encodeURIComponent(message);
     form.style.display = "none";
     doneBox.classList.add("show");
     document.getElementById("doneWa").click();
