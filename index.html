@@ -9,9 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root{
-    --bg:#F9F7F2;--bg-alt:#FCFAF6;--ink:#1A1A1A;--muted:#6B625A;--line:#E4DED3;--bronze:#A68B67;--rose:#9B3A5A;--white:#FFFFFF;--serif:'Cormorant Garamond',Georgia,'Times New Roman',serif;--sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
-  }
+  :root{--bg:#F9F7F2;--bg-alt:#FCFAF6;--ink:#1A1A1A;--muted:#6B625A;--line:#E4DED3;--bronze:#A68B67;--rose:#9B3A5A;--white:#FFFFFF;--serif:'Cormorant Garamond',Georgia,'Times New Roman',serif;--sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;}
   *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}img{display:block;max-width:100%}a{color:inherit;text-decoration:none}h1,h2,h3,h4{font-family:var(--serif);font-weight:400;margin:0}p{margin:0}ul{margin:0;padding:0;list-style:none}::selection{background:rgba(155,58,90,.14)}.wrap{max-width:1180px;margin:0 auto;padding:0 24px}.eyebrow{font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:var(--muted);font-weight:500}.section{padding:88px 0}.section-alt{background:var(--bg-alt);border-top:1px solid var(--line)}.h2{font-size:clamp(2rem,4vw,3.2rem);line-height:1.08;margin-top:20px}.lead{font-size:14.5px;line-height:1.75;color:var(--muted)}
   .nav{position:sticky;top:0;z-index:60;background:rgba(249,247,242,.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid transparent;transition:border-color .3s ease}.nav.scrolled{border-bottom-color:var(--line)}.nav-inner{max-width:1180px;margin:0 auto;padding:0 24px;height:72px;display:flex;align-items:center;justify-content:space-between;gap:24px}.brand{display:flex;flex-direction:column;line-height:1;gap:6px}.brand strong{font-family:var(--serif);font-size:22px;font-weight:500;letter-spacing:.01em}.brand span{font-size:9px;letter-spacing:.34em;text-transform:uppercase;color:var(--muted)}.nav-links{display:flex;align-items:center;gap:26px}.nav-links a{font-size:13px;color:var(--muted);transition:color .2s}.nav-links a:hover{color:var(--ink)}.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;font-family:var(--sans);font-size:13px;font-weight:500;padding:14px 26px;border:1px solid transparent;cursor:pointer;transition:transform .3s ease,opacity .2s ease,border-color .2s ease}.btn-dark{background:var(--ink);color:var(--bg)}.btn-dark:hover{opacity:.88;transform:translateY(-1px)}.btn-ghost{border-color:rgba(26,26,26,.2);color:var(--ink);background:transparent}.btn-ghost:hover{border-color:rgba(26,26,26,.5)}.btn-sm{padding:11px 20px;font-size:12.5px}.nav .btn-sm{display:none}.burger{display:none;width:40px;height:40px;border:1px solid var(--line);border-radius:999px;background:transparent;cursor:pointer;align-items:center;justify-content:center;flex-direction:column;gap:4px}.burger i{display:block;width:14px;height:1px;background:var(--ink);transition:transform .25s ease,opacity .25s ease}.burger.open i:nth-child(1){transform:translateY(5px) rotate(45deg)}.burger.open i:nth-child(2){opacity:0}.burger.open i:nth-child(3){transform:translateY(-5px) rotate(-45deg)}.nav-panel{display:none;border-top:1px solid var(--line);padding:12px 24px 24px}.nav-panel.open{display:block}.nav-panel a{display:block;padding:12px 0;font-size:14px;color:#2a2622;border-bottom:1px solid rgba(228,222,211,.7)}.nav-panel .btn{width:100%;margin-top:18px}
   .hero{position:relative;overflow:hidden}.hero-glow{position:absolute;top:-190px;right:-160px;width:520px;height:520px;background:rgba(155,58,90,.06);border-radius:50%;filter:blur(60px);pointer-events:none}.hero-grid{position:relative;display:grid;grid-template-columns:1.02fr 1fr;gap:40px;align-items:center;padding:56px 0 88px}h1{font-size:clamp(2.6rem,6vw,4.4rem);font-weight:300;line-height:1.03;letter-spacing:-.01em;margin-top:24px}h1 em{font-style:italic;font-weight:400;color:var(--rose)}.hero-copy{max-width:470px;margin-top:26px;font-size:15px;line-height:1.78;color:var(--muted)}.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;max-width:430px;margin-top:44px;padding-top:24px;border-top:1px solid var(--line)}.facts dt{font-family:var(--serif);font-size:18px}.facts dd{margin:4px 0 0;font-size:12px;line-height:1.4;color:var(--muted)}
@@ -213,54 +211,5 @@
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="Supabase.js"></script>
-<script>
-  const WA = "52557771239813";
-  const dateEl = document.getElementById("date");
-  const timeEl = document.getElementById("time");
-  const warnEl = document.getElementById("timeWarning");
-  const formEl = document.getElementById("bookingForm");
-  let hasConflict = false;
-  let conflictHora = "";
-  function toMin(h) {
-    const parts = h.split(":");
-    return Number(parts[0]) * 60 + Number(parts[1]);
-  }
-  function getClient() {
-    return window.supabase || window.supabaseClient || window.client || null;
-  }
-  async function checkConflict() {
-    const fecha = dateEl.value;
-    const hora = timeEl.value;
-    if (!fecha || !hora) { warnEl.style.display = "none"; hasConflict = false; return; }
-    const client = getClient();
-    if (!client) { warnEl.style.display = "none"; return; }
-    const { data, error } = await client.rpc("get_booked_times", { p_fecha: fecha });
-    if (error) { warnEl.style.display = "none"; return; }
-    const chosen = toMin(hora);
-    const found = (data || []).find(t => Math.abs(toMin(String(t.hora).slice(0,5)) - chosen) < 30);
-    if (found) {
-      hasConflict = true;
-      conflictHora = String(found.hora).slice(0,5);
-      warnEl.innerHTML = `Hay una cita a las ${conflictHora}. Si quieres una hora cerca, mándanos WhatsApp para buscarte un espacio. <a href="https://wa.me/${WA}?text=${encodeURIComponent("Hola, quiero una cita cerca de las " + hora)}" target="_blank" rel="noreferrer" style="color:#9B3A5A;text-decoration:underline">Mandar WhatsApp</a>`;
-      warnEl.style.display = "block";
-    } else {
-      hasConflict = false;
-      warnEl.style.display = "none";
-    }
-  }
-  dateEl.addEventListener("change", checkConflict);
-  timeEl.addEventListener("change", checkConflict);
-  timeEl.addEventListener("input", checkConflict);
-  formEl.addEventListener("submit", async (e) => {
-    await checkConflict();
-    if (hasConflict) {
-      e.preventDefault();
-      e.stopPropagation();
-      const err = document.getElementById("formError");
-      err.textContent = `Hay una cita a las ${conflictHora}, mándanos WhatsApp para buscarte un espacio.`;
-      err.classList.add("show");
-    }
-  }, true);
-</script>
 </body>
 </html>
