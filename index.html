@@ -212,7 +212,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
   const SUPABASE_URL = "https://zwmpqtcaftxlppffccla.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_ErteiUo9UwQV-tEBx9W5aQ_O9ltHbAL"; // <-- PEGA TU sb_publishable_... AQUI
+  const SUPABASE_KEY = "sb_publishable_ErteiUo9UwQV-tEBx9W5aQ_O9ltHbAL"; // <-- TU KEY, ya está puesta
 
   const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   window.supabaseClient = supabaseClient;
@@ -244,14 +244,40 @@
 
     if (honeypot) return;
     if (!name || !phone || !date || !time) { showError("Completa nombre, teléfono, fecha y hora."); return; }
+    if (name.length < 3) { showError("El nombre es muy corto, mínimo 3 letras."); return; }
     if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/.test(name)) { showError("El nombre solo puede tener letras, sin números ni símbolos."); return; }
     if (!/^\d{10}$/.test(phone)) { showError("El teléfono debe tener 10 dígitos."); return; }
+
+    const hoy = new Date(); hoy.setHours(0,0,0,0);
+    const fechaSel = new Date(date + "T00:00:00");
+    if (fechaSel < hoy) { showError("La fecha no puede ser pasada."); return; }
+
+    if (fechaSel.getTime() === hoy.getTime()) {
+      const [h,m] = time.split(":").map(Number);
+      const horaSel = new Date(); horaSel.setHours(h,m,0,0);
+      if (horaSel <= new Date()) { showError("La hora ya pasó, elige otra."); return; }
+    }
 
     const btn = form.querySelector(".form-submit");
     btn.disabled = true;
     btn.textContent = "Guardando...";
 
     try {
+      const { data: existe, error: errCheck } = await supabaseClient
+        .from("citas")
+        .select("id")
+        .eq("telefono", phone)
+        .eq("fecha", date)
+        .eq("hora", time)
+        .limit(1);
+
+      if (errCheck) throw errCheck;
+      if (existe && existe.length > 0) {
+        showError("Ya tienes una cita con ese teléfono, fecha y hora. Elige otra.");
+        btn.disabled = false; btn.textContent = "Solicitar cita";
+        return;
+      }
+
       const { data, error } = await supabaseClient
         .from("citas")
         .insert([{ nombre: name, telefono: phone, servicio: service, largo: hairLength, fecha: date, hora: time, notas: notes }])
@@ -261,8 +287,8 @@
         console.error("Error Supabase:", error);
         if (error.message && error.message.includes("Invalid API key")) {
           showError("Error de configuración: revisa tu URL y tu publishable key en Supabase.");
-        } else if (error.message && (error.message.toLowerCase().includes("overlap") || error.message.toLowerCase().includes("conflict"))) {
-          showError("Ese horario ya está ocupado, elige otro.");
+        } else if (error.message && (error.message.toLowerCase().includes("overlap") || error.message.toLowerCase().includes("conflict") || error.message.toLowerCase().includes("duplicate") || error.message.toLowerCase().includes("unique"))) {
+          showError("Ese horario ya está ocupado o ya tienes una cita con ese teléfono, fecha y hora.");
         } else {
           showError("Error al guardar: " + error.message);
         }
