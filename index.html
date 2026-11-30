@@ -211,9 +211,8 @@
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-  // === CAMBIA ESTAS 2 LINEAS CON TUS DATOS REALES ===
-  const SUPABASE_URL = "TU_URL_AQUI"; // ej: https://xxxx.supabase.co
-  const SUPABASE_KEY = "TU_PUBLISHABLE_KEY_AQUI"; // ej: sb_publishable_...
+  const SUPABASE_URL = "https://zwmpqtcaftxlppffccla.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_ErteiUo9UwQV-tEBx9W5aQ_O9ltHbAL"; // <-- PEGA TU sb_publishable_... AQUI
 
   const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   window.supabaseClient = supabaseClient;
@@ -262,7 +261,7 @@
         console.error("Error Supabase:", error);
         if (error.message && error.message.includes("Invalid API key")) {
           showError("Error de configuración: revisa tu URL y tu publishable key en Supabase.");
-        } else if (error.message && error.message.toLowerCase().includes("overlap") || error.message && error.message.toLowerCase().includes("conflict")) {
+        } else if (error.message && (error.message.toLowerCase().includes("overlap") || error.message.toLowerCase().includes("conflict"))) {
           showError("Ese horario ya está ocupado, elige otro.");
         } else {
           showError("Error al guardar: " + error.message);
