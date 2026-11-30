@@ -1,7 +1,6 @@
 const SUPABASE_URL = "https://zwmpqtcaftxlppffccla.supabase.co";
 const SUPABASE_KEY = "sb_publishable_ErteiUo9UwQV-tEBx9W5aQ_O9ltHbAL";
-
-const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 window.supabaseClient = supabaseClient;
 
 const form = document.getElementById("bookingForm");
@@ -10,7 +9,6 @@ const doneBox = document.getElementById("done");
 const dateInput = document.getElementById("date");
 const timeInput = document.getElementById("time");
 const phoneSalon = "52557771239813";
-
 const nameInput = document.getElementById("name");
 const phoneInput = document.getElementById("phone");
 const notesInput = document.getElementById("notes");
@@ -28,14 +26,13 @@ function prettyDate(value) {
   const parts = value.split("-");
   return Number(parts[2]) + " de " + months[Number(parts[1])-1];
 }
-
 function showError(msg) {
   errorBox.textContent = msg;
   errorBox.classList.add("show");
   errorBox.scrollIntoView({ behavior: "smooth", block: "center" });
+  console.error("ERROR:", msg);
 }
 function hideError() { errorBox.classList.remove("show"); }
-
 function updateTimeRange() {
   if (!dateInput.value) return;
   const d = new Date(dateInput.value + "T00:00:00");
@@ -50,14 +47,12 @@ function updateTimeRange() {
     if (timeInput.min < minHoy) timeInput.min = minHoy;
   }
 }
-
 function validateForm() {
   submitBtn.disabled = false;
   submitBtn.style.opacity = "1";
   submitBtn.style.cursor = "pointer";
   return true;
 }
-
 nameInput.addEventListener("input", () => {
   nameInput.value = nameInput.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g, "").slice(0, 32);
   validateForm();
@@ -110,7 +105,6 @@ form.addEventListener("submit", async (event) => {
   const selectedDate = new Date(date + "T00:00:00");
   const today = new Date(); today.setHours(0,0,0,0);
   const maxDateCheck = new Date(today); maxDateCheck.setDate(maxDateCheck.getDate() + 60);
-
   if (isNaN(selectedDate.getTime())) { form.dataset.sending = "0"; showError("La fecha no es válida. Elige una fecha de los próximos 60 días."); return; }
   if (selectedDate < today) { form.dataset.sending = "0"; showError("No puedes agendar en una fecha pasada. Elige de hoy en adelante."); return; }
   if (selectedDate > maxDateCheck) { form.dataset.sending = "0"; showError("Esa fecha está muy lejos. Solo puedes agendar hasta 60 días adelante. Elige una fecha más cercana."); return; }
@@ -133,30 +127,26 @@ form.addEventListener("submit", async (event) => {
     const { data: existe, error: errCheck } = await supabaseClient.from("citas").select("id").eq("telefono", tel).eq("fecha", date).eq("hora", time).limit(1);
     if (errCheck) throw errCheck;
     if (existe && existe.length > 0) { form.dataset.sending = "0"; showError("Ya tienes una cita con ese teléfono, fecha y hora. Elige otra."); return; }
-  } catch (e) { console.error(e); }
-
-  const key = "citas_por_numero";
-  let mapa = JSON.parse(localStorage.getItem(key) || "{}");
-  const count = mapa[tel] || 0;
-  if (count >= 2) { form.dataset.sending = "0"; showError("Este número ya tiene 2 citas registradas. Escríbenos por WhatsApp si necesitas cambiar algo."); return; }
+  } catch (e) { console.error("Check error:", e); }
 
   submitBtn.disabled = true;
   submitBtn.textContent = "Guardando...";
 
   try {
-    const { error } = await supabaseClient.from("citas").insert([{ nombre: name, telefono: tel, servicio: service, largo: length, fecha: date, hora: time, notas: notes || null }]);
+    const payload = { nombre: name, telefono: tel, servicio: service, largo: length, fecha: date, hora: time, notas: notes || null };
+    console.log("Enviando a Supabase:", payload);
+    const { data, error } = await supabaseClient.from("citas").insert([payload]).select();
+    console.log("Respuesta Supabase:", data, error);
     if (error) {
       if (error.code === "23505" || /duplicate|unique/i.test(error.message || "")) {
         showError("Ese horario ya está ocupado o ya tienes una cita con ese teléfono, fecha y hora.");
       } else if (/overlap|conflict|muy cerca/i.test(error.message || "")) {
-        showError("Ya hay una cita muy cerca de esa hora. Elige otra hora, por favor.");
+        showError("Hay una cita a menos de 30 minutos de esa hora, por favor de mandar mensaje al WhatsApp para ponernos a su mejor disponibilidad");
       } else {
-        showError("Error al guardar: " + error.message);
+        showError("Error al guardar: " + error.message + " | Code: " + (error.code || "sin code"));
       }
       return;
     }
-    mapa[tel] = count + 1;
-    localStorage.setItem(key, JSON.stringify(mapa));
     const pretty = prettyDate(date);
     const message = "Hola, quiero solicitar una cita.\n" + "Nombre: " + name + "\n" + "Teléfono: " + tel + "\n" + "Servicio: " + service + "\n" + "Largo del cabello: " + length + "\n" + "Fecha: " + pretty + "\n" + "Hora: " + time + "\n" + (notes ? "Notas: " + notes : "");
     document.getElementById("doneText").textContent = "Revisamos disponibilidad para el " + pretty + " a las " + time + " y te confirmamos por WhatsApp. Si necesitas cambiar algo, escríbenos.";
@@ -166,7 +156,10 @@ form.addEventListener("submit", async (event) => {
     document.getElementById("doneWa").href = "https://wa.me/" + phoneSalon + "?text=" + encodeURIComponent(message);
     form.style.display = "none";
     doneBox.classList.add("show");
-    document.getElementById("doneWa").click();
+    doneBox.scrollIntoView({ behavior: "smooth", block: "center" });
+  } catch (e) {
+    console.error("Catch error:", e);
+    showError("Error inesperado: " + (e.message || e));
   } finally {
     form.dataset.sending = "0";
     submitBtn.disabled = false;
@@ -181,4 +174,4 @@ document.getElementById("again").addEventListener("click", () => {
   form.reset();
   dateInput.min = todayStr;
   validateForm();
-}); 
+});
