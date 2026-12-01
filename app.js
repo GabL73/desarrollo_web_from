@@ -138,12 +138,17 @@ form.addEventListener("submit", async (event) => {
     const { data, error } = await supabaseClient.from("citas").insert([payload]).select();
     console.log("Respuesta Supabase:", data, error);
     if (error) {
-      if (error.code === "23505" || /duplicate|unique/i.test(error.message || "")) {
+      const msg = error.message || "";
+      if (error.code === "23505" || /duplicate|unique/i.test(msg)) {
         showError("Ese horario ya está ocupado o ya tienes una cita con ese teléfono, fecha y hora.");
-      } else if (/overlap|conflict|muy cerca/i.test(error.message || "")) {
-        showError("Hay una cita a menos de 30 minutos de esa hora, por favor de mandar mensaje al WhatsApp para ponernos a su mejor disponibilidad");
+      } else if (/30 minutos/i.test(msg)) {
+        showError("Hay una cita en el rango de 30 minutos, mande WhatsApp para ponernos a su mejor disponibilidad");
+      } else if (/Máximo 2/i.test(msg)) {
+        showError("Ya tienes 2 citas ese día. Elige otro día o manda WhatsApp.");
+      } else if (/Máximo 3/i.test(msg)) {
+        showError("Ya tienes 3 citas en total. Elige otro día o manda WhatsApp.");
       } else {
-        showError("Error al guardar: " + error.message + " | Code: " + (error.code || "sin code"));
+        showError(msg);
       }
       return;
     }
