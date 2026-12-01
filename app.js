@@ -62,7 +62,7 @@ phoneInput.addEventListener("input", () => {
   validateForm();
 });
 notesInput.addEventListener("input", () => {
-  if (notesInput.value.length > 120) notesInput.value = notesInput.value.slice(0, 120);
+  notesInput.value = notesInput.value.replace(/[<>]/g, "").slice(0, 120);
 });
 dateInput.addEventListener("change", () => {
   const d = new Date(dateInput.value + "T00:00:00");
@@ -92,7 +92,7 @@ form.addEventListener("submit", async (event) => {
   const length = document.getElementById("hairLength").value;
   const date = dateInput.value;
   const time = timeInput.value;
-  const notes = notesInput.value.trim();
+  const notes = notesInput.value.trim().replace(/[<>]/g, "").slice(0, 120);
 
   if (form.dataset.sending === "1") { showError("Ya se está enviando, espera..."); return; }
   form.dataset.sending = "1";
