@@ -129,6 +129,19 @@ form.addEventListener("submit", async (event) => {
     if (existe && existe.length > 0) { form.dataset.sending = "0"; showError("Ya tienes una cita con ese teléfono, fecha y hora. Elige otra."); return; }
   } catch (e) { console.error("Check error:", e); }
 
+  // Chequeo rápido del límite por día antes de insertar
+  try {
+    const { count, error: errCount } = await supabaseClient.from("citas").select("*", { count: "exact", head: true }).eq("fecha", date);
+    if (!errCount && count !== null) {
+      const limite = isSaturday ? 4 : 6;
+      if (count >= limite) {
+        form.dataset.sending = "0";
+        showError("ya se alcanzaron el límite de citas, mandé mensaje para ponernos a su disposición");
+        return;
+      }
+    }
+  } catch (e) { console.error("Count error:", e); }
+
   submitBtn.disabled = true;
   submitBtn.textContent = "Guardando...";
 
@@ -141,6 +154,8 @@ form.addEventListener("submit", async (event) => {
       const msg = error.message || "";
       if (error.code === "23505" || /duplicate|unique/i.test(msg)) {
         showError("Ese horario ya está ocupado o ya tienes una cita con ese teléfono, fecha y hora.");
+      } else if (/límite de citas/i.test(msg)) {
+        showError("ya se alcanzaron el límite de citas, mandé mensaje para ponernos a su disposición");
       } else if (/30 minutos/i.test(msg)) {
         showError("Hay una cita en el rango de 30 minutos, mande WhatsApp para ponernos a su mejor disponibilidad");
       } else if (/Máximo 2/i.test(msg)) {
