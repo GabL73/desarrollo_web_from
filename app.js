@@ -1,5 +1,5 @@
-const SUPABASE_URL = "https://zwmpotcaftxlppffcc1a.supabase.co";
-const SUPABASE_KEY = "sb_publishable_ErteiUo9UwQV-tEBx9W5aQ_O9ltHbAL";
+const SUPABASE_URL = "https://zwmpqtcaftxlppffccla.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp3bXBxdGNhZnR4bHBwZmZjY2xhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5ODU0MjQsImV4cCI6MjEwODU2MTQyNH0.Y2OUv4DPc78c3Yf4qARcis4M3JhLuFme1n-keVdtz9Y";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 window.supabaseClient = supabaseClient;
 
