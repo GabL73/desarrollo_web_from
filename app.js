@@ -1,4 +1,4 @@
-const SUPABASE_URL = "https://zwmpqtcaftxlppffccla.supabase.co";
+const SUPABASE_URL = "https://zwmpotcaftxlppffcc1a.supabase.co";
 const SUPABASE_KEY = "sb_publishable_ErteiUo9UwQV-tEBx9W5aQ_O9ltHbAL";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 window.supabaseClient = supabaseClient;
@@ -129,7 +129,6 @@ form.addEventListener("submit", async (event) => {
     if (existe && existe.length > 0) { form.dataset.sending = "0"; showError("Ya tienes una cita con ese teléfono, fecha y hora. Elige otra."); return; }
   } catch (e) { console.error("Check error:", e); }
 
-  // Chequeo rápido del límite por día antes de insertar
   try {
     const { count, error: errCount } = await supabaseClient.from("citas").select("*", { count: "exact", head: true }).eq("fecha", date);
     if (!errCount && count !== null) {
@@ -148,7 +147,7 @@ form.addEventListener("submit", async (event) => {
   try {
     const payload = { nombre: name, telefono: tel, servicio: service, largo: length, fecha: date, hora: time, notas: notes || null };
     console.log("Enviando a Supabase:", payload);
-    const { data, error } = await supabaseClient.from("citas").insert([payload]).select();
+    const { data, error } = await supabaseClient.from("citas").insert([payload]);
     console.log("Respuesta Supabase:", data, error);
     if (error) {
       const msg = error.message || "";
